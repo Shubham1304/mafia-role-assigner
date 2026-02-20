@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mafia Role Assigner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b0000;
+            color: #ff4d4d;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 { color: crimson; }
+
+        input, button {
+            width: 90%;
+            padding: 12px;
+            margin: 8px 0;
+            font-size: 16px;
+            border-radius: 6px;
+            border: none;
+        }
+
+        input {
+            background: #1a0000;
+            color: white;
+            border: 1px solid crimson;
+        }
+
+        button {
+            background: crimson;
+            color: white;
+            font-weight: bold;
+        }
+
+        .secondary-btn {
+            background: #330000;
+            border: 1px solid crimson;
+        }
+
+        .player-btn {
+            display: block;
+            background: #1a0000;
+            color: white;
+            border: 1px solid crimson;
+            margin: 10px auto;
+            padding: 12px;
+            width: 90%;
+            border-radius: 8px;
+        }
+
+        .role-box {
+            margin-top: 20px;
+            padding: 20px;
+            border: 2px solid crimson;
+            border-radius: 10px;
+            background: #1a0000;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<h1> Mafia Role Assigner</h1>
+
+<p>Enter player names (comma separated):</p>
+<input type="text" id="playersInput" placeholder="Shubham, Alex, Maria, John">
+
+<p>Number of Mafias:</p>
+<input type="number" id="mafiaCount" value="1" min="1">
+
+<p>Number of Healers:</p>
+<input type="number" id="healerCount" value="1" min="0">
+
+<p>Number of Detectives:</p>
+<input type="number" id="detectiveCount" value="1" min="0">
+
+<button onclick="assignRoles()">Assign Roles</button>
+<button class="secondary-btn hidden" id="reassignBtn" onclick="reassignRoles()">Reassign Roles</button>
+
+<div id="playerButtons"></div>
+
+<div id="roleReveal" class="role-box hidden">
+    <h2 id="roleText"></h2>
+    <button onclick="hideRole()">Hide & Pass Phone</button>
+</div>
+
+<script>
+let assignments = {};
+let currentPlayers = [];
+let currentMafia = 0;
+let currentHealer = 0;
+let currentDetective = 0;
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        let j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function generateAssignments(players, mafiaCount, healerCount, detectiveCount) {
+    let roles = [];
+
+    for (let i = 0; i < mafiaCount; i++) roles.push("Mafia");
+    for (let i = 0; i < healerCount; i++) roles.push("Healer");
+    for (let i = 0; i < detectiveCount; i++) roles.push("Detective");
+
+    while (roles.length < players.length) {
+        roles.push("Citizen");
+    }
+
+    shuffle(roles);
+
+    let result = {};
+    players.forEach((player, index) => {
+        result[player] = roles[index];
+    });
+
+    return result;
+}
+
+function assignRoles() {
+    let players = document.getElementById("playersInput").value
+        .split(",")
+        .map(name => name.trim())
+        .filter(name => name !== "");
+
+    let mafiaCount = parseInt(document.getElementById("mafiaCount").value);
+    let healerCount = parseInt(document.getElementById("healerCount").value);
+    let detectiveCount = parseInt(document.getElementById("detectiveCount").value);
+
+    let totalSpecial = mafiaCount + healerCount + detectiveCount;
+
+    if (players.length < 4) {
+        alert("Minimum 4 players required.");
+        return;
+    }
+
+    if (totalSpecial > players.length) {
+        alert("Too many special roles for number of players.");
+        return;
+    }
+
+    currentPlayers = players;
+    currentMafia = mafiaCount;
+    currentHealer = healerCount;
+    currentDetective = detectiveCount;
+
+    assignments = generateAssignments(players, mafiaCount, healerCount, detectiveCount);
+
+    showPlayerButtons(players);
+
+    document.getElementById("reassignBtn").classList.remove("hidden");
+}
+
+function reassignRoles() {
+    if (currentPlayers.length === 0) return;
+
+    assignments = generateAssignments(
+        currentPlayers,
+        currentMafia,
+        currentHealer,
+        currentDetective
+    );
+
+    alert("Roles reassigned");
+
+    showPlayerButtons(currentPlayers);
+}
+
+function showPlayerButtons(players) {
+    let container = document.getElementById("playerButtons");
+    container.innerHTML = "<h3>Tap Your Name</h3>";
+
+    players.forEach(player => {
+        let btn = document.createElement("button");
+        btn.className = "player-btn";
+        btn.innerText = player;
+
+        btn.onclick = function() {
+            if (btn.dataset.revealed === "true") {
+                btn.innerText = player;
+                btn.dataset.revealed = "false";
+            } else {
+                btn.innerText = assignments[player];
+                btn.dataset.revealed = "true";
+            }
+        };
+
+        container.appendChild(btn);
+    });
+}
+</script>
+
+</body>
+</html>
